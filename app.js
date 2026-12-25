@@ -182,6 +182,8 @@ function showNotice(msg, type = 'info') {
   noticeBox.className = `notice notice-${type}`;
   noticeText.textContent = msg;
   noticeBox.classList.remove('hidden');
+    noticeBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
   clearTimeout(noticeTimer);
   if (type !== 'error') noticeTimer = setTimeout(() => noticeBox.classList.add('hidden'), 6000);
 }
