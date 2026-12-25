@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TepFlow — Online File Tools | Make Every File Flow.</title>
+  <meta name="description" content="TepFlow - Online File Tools. Make Every File Flow. Xử lý PDF & ảnh nhanh chóng, đơn giản ngay trên trình duyệt." />
+  <link rel="icon" type="image/png" href="./assets/tepflow-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <button type="button" class="logo" id="logoBtn" aria-label="TepFlow Home">
+        <span class="logo-icon" aria-hidden="true">TF</span>
+        <span>TepFlow</span>
+      </button>
+
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#tools" data-nav="home" data-i18n="navTools">Công cụ</a>
+        <a href="#guide" data-nav="home" data-i18n="navGuide">Hướng dẫn</a>
+        <a href="#security" data-nav="home" data-i18n="navSecurity">Bảo mật</a>
+        <a href="#footer" data-i18n="navContact">Liên hệ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Chọn ngôn ngữ">
+          <button type="button" class="lang-btn active" data-lang="vi">VI</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Chuyển chế độ Sáng hoặc Tối" title="Chuyển chế độ Sáng / Tối"></button>
+        <button type="button" class="icon-btn menu-toggle" id="menuToggle" aria-label="Mở menu điều hướng" aria-expanded="false"></button>
+      </div>
+    </div>
+
+    <nav class="mobile-nav hidden" id="mobileNav" aria-label="Menu di động">
+      <a href="#tools" data-nav="home" data-i18n="navTools">Công cụ</a>
+      <a href="#guide" data-nav="home" data-i18n="navGuide">Hướng dẫn</a>
+      <a href="#security" data-nav="home" data-i18n="navSecurity">Bảo mật</a>
+      <a href="#footer" data-i18n="navContact">Liên hệ</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div id="noticeBox" class="notice hidden" role="status" aria-live="polite">
+      <span id="noticeText"></span>
+      <button type="button" class="notice-close" id="noticeClose" aria-label="Đóng thông báo"></button>
+    </div>
+  </div>
+
+  <main id="appMain" class="container">
+    <div id="homeView">
+      <section class="hero">
+        <div class="badge" id="heroBadge"></div>
+        <h1 class="brand-slogan">Make Every File Flow.</h1>
+        <p class="hero-sub" data-i18n="heroHeadline">Xử lý tệp dễ dàng. Công việc trôi chảy.</p>
+        <p class="hero-desc" data-i18n="heroDesc">Khám phá bộ công cụ trực tuyến giúp bạn xử lý PDF, hình ảnh và tài liệu nhanh chóng, đơn giản ngay trên trình duyệt.</p>
+        <div class="search-box">
+          <span class="search-icon" id="searchIcon" aria-hidden="true"></span>
+          <label for="searchInput" class="sr-only" data-i18n="searchLabel">Tìm công cụ</label>
+          <input type="text" id="searchInput" placeholder="Tìm công cụ..." />
+        </div>
+      </section>
+
+      <section class="section" id="tools">
+        <div class="section-head">
+          <h2 data-i18n="allToolsTitle">Danh sách công cụ</h2>
+          <div class="tabs" id="categoryTabs" role="tablist" aria-label="Danh mục công cụ">
+            <button type="button" class="tab-btn active" data-cat="all" role="tab" aria-selected="true" data-i18n="catAll">Tất cả</button>
+            <button type="button" class="tab-btn" data-cat="pdf" role="tab" aria-selected="false">PDF</button>
+            <button type="button" class="tab-btn" data-cat="image" role="tab" aria-selected="false" data-i18n="catImage">Ảnh</button>
+            <button type="button" class="tab-btn" data-cat="doc" role="tab" aria-selected="false" data-i18n="catDoc">Tài liệu</button>
+            <button type="button" class="tab-btn" data-cat="zip" role="tab" aria-selected="false">ZIP</button>
+          </div>
+        </div>
+        <div class="grid" id="toolGrid"></div>
+      </section>
+
+      <section class="section" id="guide">
+        <div class="section-head"><h2>Upload. Process. Download.</h2></div>
+        <div class="steps-grid">
+          <div class="info-card">
+            <div class="step-num">1</div>
+            <h3 data-i18n="step1Title">Chọn công cụ &amp; tải tệp</h3>
+            <p data-i18n="step1Desc">Chọn công cụ khả dụng rồi kéo thả hoặc bấm chọn tệp từ thiết bị.</p>
+          </div>
+          <div class="info-card">
+            <div class="step-num">2</div>
+            <h3 data-i18n="step2Title">Tùy chỉnh nhanh</h3>
+            <p data-i18n="step2Desc">Sắp xếp thứ tự tệp/ảnh, nhập số trang cần tách hoặc mức độ nén phù hợp.</p>
+          </div>
+          <div class="info-card">
+            <div class="step-num">3</div>
+            <h3 data-i18n="step3Title">Xử lý &amp; tải xuống</h3>
+            <p data-i18n="step3Desc">Kết quả được tạo ngay trên trình duyệt, có thể hủy tác vụ bất cứ lúc nào.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="security">
+        <div class="section-head"><h2>Your Files, Your Control.</h2></div>
+        <div class="benefits-grid">
+          <div class="info-card">
+            <div class="info-icon" id="secIcon1" aria-hidden="true"></div>
+            <h3 data-i18n="sec1Title">Tệp xử lý trên thiết bị</h3>
+            <p data-i18n="sec1Desc">Với 4 công cụ hiện tại, ảnh và PDF của bạn không bị gửi lên máy chủ lưu trữ. Mọi thao tác diễn ra bằng JavaScript và Canvas ngay trong trình duyệt.</p>
+          </div>
+          <div class="info-card">
+            <div class="info-icon" id="secIcon2" aria-hidden="true"></div>
+            <h3 data-i18n="sec2Title">Ghi chú tài nguyên bên ngoài</h3>
+            <p data-i18n="sec2Desc">Ở bản thử nghiệm này, trình duyệt vẫn tải font Inter từ Google Fonts và thư viện pdf-lib từ CDN khi mở trang.</p>
+          </div>
+          <div class="info-card">
+            <div class="info-icon" id="secIcon3" aria-hidden="true"></div>
+            <h3 data-i18n="sec3Title">Giới hạn bảo vệ bộ nhớ</h3>
+            <p data-i18n="sec3Desc">Ảnh: tối đa 30 ảnh, 20 MB/ảnh, tổng 80 MB. PDF: tối đa 20 tệp, 25 MB/tệp, tổng 100 MB.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="toolView" class="workspace hidden">
+      <button type="button" class="back-btn" id="backHomeBtn"></button>
+      <div class="ws-card">
+        <div class="ws-head">
+          <div class="tool-icon" id="wsIcon" aria-hidden="true"></div>
+          <div>
+            <h1 class="ws-title" id="wsTitle"></h1>
+            <p class="ws-sub" id="wsSub"></p>
+          </div>
+        </div>
+
+        <button type="button" class="dropzone" id="dropzone" aria-label="Kéo thả hoặc bấm để chọn tệp từ thiết bị">
+          <div class="dropzone-icon" id="dropzoneIcon" aria-hidden="true"></div>
+          <p><strong data-i18n="dropTitle">Bấm vào đây hoặc kéo thả tệp</strong></p>
+          <p id="acceptHint" class="drop-hint"></p>
+        </button>
+        <input type="file" id="fileInput" hidden />
+
+        <div class="file-list" id="fileList"></div>
+        <div class="options-box hidden" id="optionsBox"></div>
+
+        <div class="ws-actions hidden" id="wsActions">
+          <button type="button" class="btn btn-primary" id="processBtn" data-i18n="btnProcess">Xử lý ngay</button>
+          <button type="button" class="btn btn-danger hidden" id="cancelBtn" data-i18n="btnCancel">Hủy xử lý</button>
+          <button type="button" class="btn btn-outline" id="clearBtn" data-i18n="btnClear">Xóa tất cả tệp</button>
+        </div>
+
+        <div class="progress-wrap hidden" id="progressWrap">
+          <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-text" id="progressText" aria-live="polite">Đang xử lý...</div>
+        </div>
+
+        <div class="result-box hidden" id="resultBox" aria-live="polite">
+          <div>
+            <strong id="resultTitle"></strong>
+            <div id="resultMeta" class="result-meta"></div>
+          </div>
+          <a id="downloadLink" class="btn btn-primary" download></a>
+        </div>
+      </div>
+
+      <div class="faq">
+        <h3 data-i18n="faqTitle">Hướng dẫn &amp; câu hỏi thường gặp</h3>
+        <details>
+          <summary data-i18n="faq1Q">Cách nhập khoảng trang khi Tách PDF?</summary>
+          <p data-i18n="faq1A">Nhập các số trang cách nhau bằng dấu phẩy hoặc dùng dấu gạch ngang cho khoảng liên tiếp. Ví dụ: 1-3, 5, 8-10 sẽ tạo tệp PDF mới gồm các trang 1, 2, 3, 5, 8, 9, 10.</p>
+        </details>
+        <details>
+          <summary data-i18n="faq2Q">Ghép PDF có giữ nguyên chất lượng gốc không?</summary>
+          <p data-i18n="faq2A">Có. Trang PDF được sao chép trực tiếp sang tệp mới bằng pdf-lib nên chữ, hình ảnh và độ phân giải gốc được giữ nguyên.</p>
+        </details>
+        <details>
+          <summary data-i18n="faq3Q">Ảnh PNG nền trong suốt có bị chuyển thành nền đen không?</summary>
+          <p data-i18n="faq3A">Không. Khi xuất sang JPEG (hoặc PDF), hệ thống tự động tô nền trắng trước khi nén. Với công cụ Nén ảnh, bạn có thể chọn giữ định dạng PNG hoặc WebP.</p>
+        </details>
+      </div>
+    </div>
+  </main>
+
+  <footer id="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="logo footer-logo">
+            <span class="logo-icon" aria-hidden="true">TF</span>
+            <span>TepFlow</span>
+          </div>
+          <p class="footer-tagline">Online File Tools • Make Every File Flow.</p>
+        </div>
+        <div class="footer-col">
+          <h4 data-i18n="ftProduct">Sản phẩm</h4>
+          <a href="#tools" data-nav="home" data-i18n="navTools">Công cụ</a>
+          <a href="#guide" data-nav="home" data-i18n="navGuide">Hướng dẫn</a>
+          <a href="#security" data-nav="home" data-i18n="navSecurity">Bảo mật</a>
+        </div>
+        <div class="footer-col">
+          <h4 data-i18n="ftLegal">Pháp lý</h4>
+          <a href="#privacy" data-modal="privacy" data-i18n="ftPrivacy">Chính sách quyền riêng tư</a>
+          <a href="#terms" data-modal="terms" data-i18n="ftTerms">Điều khoản sử dụng</a>
+        </div>
+        <div class="footer-col">
+          <h4 data-i18n="ftSupport">Hỗ trợ</h4>
+          <a href="mailto:support@tepflow.app">support@tepflow.app</a>
+          <a href="https://docshare-5eh.pages.dev" target="_blank" rel="noopener">DOCSHARE</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 TepFlow. All rights reserved.</span>
+        <span data-i18n="ftBetaNote">Phiên bản thử nghiệm (Beta)</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="infoModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle"></h3>
+        <button type="button" class="icon-btn" id="modalClose" aria-label="Đóng"></button>
+      </div>
+      <p id="modalBody" class="modal-body"></p>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
