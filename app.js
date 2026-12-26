@@ -104,8 +104,11 @@ const TOOLS = [
     hint: { vi: 'Hỗ trợ: JPG, PNG, WebP • Tối đa 20 MB (chọn 1 ảnh mỗi lần)', en: 'Supports: JPG, PNG, WebP • Max 20 MB (1 image at a time)' } },
   { id: 'organize-pdf', icon: 'rotate', cat: 'pdf', kind: 'pdf', status: 'soon',
     name: { vi: 'Xoay & Sắp xếp PDF', en: 'Rotate & Organize PDF' }, desc: { vi: 'Xoay, xóa và đổi thứ tự trang PDF trực quan.', en: 'Rotate, delete, and reorder PDF pages visually.' } },
-  { id: 'convert-img', icon: 'convert', cat: 'image', kind: 'image', status: 'soon',
-    name: { vi: 'Đổi đuôi ảnh', en: 'Convert Image' }, desc: { vi: 'Chuyển đổi nhanh giữa PNG, JPG và WebP.', en: 'Convert quickly between PNG, JPG, and WebP.' } },
+    { id: 'convert-img', icon: 'convert', cat: 'image', kind: 'image', status: 'live', accept: 'image/jpeg,image/png,image/webp', maxFiles: 1, maxSizeMB: 20,
+    name: { vi: 'Đổi đuôi ảnh', en: 'Convert Image' },
+    desc: { vi: 'Chuyển đổi nhanh giữa PNG, JPG và WebP ngay trên trình duyệt.', en: 'Convert quickly between PNG, JPG, and WebP right in your browser.' },
+    hint: { vi: 'Hỗ trợ: JPG, PNG, WebP • Tối đa 20 MB (chọn 1 ảnh mỗi lần)', en: 'Supports: JPG, PNG, WebP • Max 20 MB (select 1 image at a time)' } },
+
   { id: 'zip-tool', icon: 'zip', cat: 'zip', kind: 'zip', status: 'soon',
     name: { vi: 'Nén / Giải nén ZIP', en: 'ZIP Compress / Extract' }, desc: { vi: 'Gom nhiều tài liệu thành tệp ZIP hoặc giải nén nhanh.', en: 'Archive multiple files into ZIP or extract quickly.' } },
   { id: 'read-docx', icon: 'doc', cat: 'doc', kind: 'doc', status: 'soon',
@@ -423,7 +426,21 @@ function renderOptions() {
     const qVal = document.getElementById('qualityVal');
     qRange.addEventListener('input', () => { qVal.textContent = qRange.value + '%'; });
   }
-}
+    } else if (currentTool.id === 'convert-img') {
+    box.innerHTML = `
+      <div class="field"><label for="convertFormat">Định dạng đích / Target format</label><select id="convertFormat"><option value="image/png">PNG (.png)</option><option value="image/jpeg">JPG (.jpg)</option><option value="image/webp">WebP (.webp)</option></select></div>
+      <div class="field" id="convertQualityField"><label for="convertQuality">Chất lượng / Quality: <span id="convertQualityVal">92%</span></label><input type="range" id="convertQuality" min="50" max="100" value="92" /></div>
+    `;
+    const fmtSel = document.getElementById('convertFormat');
+    const qField = document.getElementById('convertQualityField');
+    const qRange = document.getElementById('convertQuality');
+    const qVal = document.getElementById('convertQualityVal');
+    const syncUI = () => { qField.style.display = fmtSel.value === 'image/png' ? 'none' : ''; };
+    fmtSel.addEventListener('change', syncUI);
+    qRange.addEventListener('input', () => { qVal.textContent = qRange.value + '%'; });
+    syncUI();
+  }
+
 
 async function inspectPdfPageCount(item) {
   if (!window.PDFLib) return;
@@ -732,6 +749,27 @@ document.getElementById('processBtn').addEventListener('click', async () => {
       document.getElementById('resultMeta').textContent = `${formatSize(file.size)} → ${formatSize(blob.size)} (${diffBytes >= 0 ? '-' : '+'}${pct}%)`;
       document.getElementById('resultBox').classList.remove('hidden');
     }
+        if (toolSnapshot === 'convert-img') {
+      const file = filesSnapshot[0];
+      const targetFormat = document.getElementById('convertFormat').value;
+      const quality = Number(document.getElementById('convertQuality').value) / 100;
+      setProgress(35, '...');
+      const imgEl = await loadImageSafely(file);
+      if (cancelRequested) throw new Error('CANCELLED');
+      const canvas = drawImageToCanvas(imgEl, imgEl.naturalWidth || imgEl.width || 4000, targetFormat === 'image/jpeg');
+      const blob = await canvasToBlob(canvas, targetFormat, targetFormat === 'image/png' ? undefined : quality);
+      if (cancelRequested) throw new Error('CANCELLED');
+      setProgress(100, 'Done!');
+      resultUrl = URL.createObjectURL(blob);
+      const ext = targetFormat === 'image/png' ? 'png' : targetFormat === 'image/webp' ? 'webp' : 'jpg';
+      const dl = document.getElementById('downloadLink');
+      dl.href = resultUrl;
+      dl.download = `${sanitizeBaseName(file.name)}-converted.${ext}`;
+      document.getElementById('resultTitle').textContent = currentLang === 'vi' ? 'Đổi đuôi ảnh thành công!' : 'Image converted successfully!';
+      document.getElementById('resultMeta').textContent = `${ext.toUpperCase()} • ${(blob.size / 1024).toFixed(1)} KB`;
+      document.getElementById('resultBox').classList.remove('hidden');
+    }
+
   } catch (err) {
     if (err.message === 'CANCELLED') showNotice(currentLang === 'vi' ? 'Bạn đã hủy tác vụ.' : 'Task cancelled.', 'warn');
     else showNotice(err.message, 'error');
