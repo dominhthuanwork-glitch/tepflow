@@ -102,8 +102,11 @@ const TOOLS = [
   { id: 'compress-img', icon: 'compress', cat: 'image', kind: 'image', status: 'live', accept: 'image/jpeg,image/png,image/webp', multiple: false,
     name: { vi: 'Nén ảnh', en: 'Compress Image' }, desc: { vi: 'Giảm dung lượng ảnh và tùy chọn định dạng JPG / WebP / PNG trước khi gửi.', en: 'Reduce image file size and choose JPG, WebP, or PNG output.' },
     hint: { vi: 'Hỗ trợ: JPG, PNG, WebP • Tối đa 20 MB (chọn 1 ảnh mỗi lần)', en: 'Supports: JPG, PNG, WebP • Max 20 MB (1 image at a time)' } },
-  { id: 'organize-pdf', icon: 'rotate', cat: 'pdf', kind: 'pdf', status: 'soon',
-    name: { vi: 'Xoay & Sắp xếp PDF', en: 'Rotate & Organize PDF' }, desc: { vi: 'Xoay, xóa và đổi thứ tự trang PDF trực quan.', en: 'Rotate, delete, and reorder PDF pages visually.' } },
+    { id: 'organize-pdf', icon: 'rotate', cat: 'pdf', kind: 'pdf', status: 'live', accept: 'application/pdf', maxFiles: 1, maxSizeMB: 25,
+    name: { vi: 'Xoay & Sắp xếp PDF', en: 'Rotate & Organize PDF' },
+    desc: { vi: 'Xoay trang, xóa trang thừa hoặc sắp xếp lại thứ tự trang PDF ngay trên trình duyệt.', en: 'Rotate, delete, or reorder PDF pages right in your browser.' },
+    hint: { vi: 'Hỗ trợ: PDF • Chọn 1 tệp, tối đa 25 MB', en: 'Supports: PDF • Select 1 file, max 25 MB' } },
+
     { id: 'convert-img', icon: 'convert', cat: 'image', kind: 'image', status: 'live', accept: 'image/jpeg,image/png,image/webp', maxFiles: 1, maxSizeMB: 20,
     name: { vi: 'Đổi đuôi ảnh', en: 'Convert Image' },
     desc: { vi: 'Chuyển đổi nhanh giữa PNG, JPG và WebP ngay trên trình duyệt.', en: 'Convert quickly between PNG, JPG, and WebP right in your browser.' },
@@ -425,7 +428,6 @@ function renderOptions() {
     const qRange = document.getElementById('qualityRange');
     const qVal = document.getElementById('qualityVal');
     qRange.addEventListener('input', () => { qVal.textContent = qRange.value + '%'; });
-  }
     } else if (currentTool.id === 'convert-img') {
     box.innerHTML = `
       <div class="field"><label for="convertFormat">Định dạng đích / Target format</label><select id="convertFormat"><option value="image/png">PNG (.png)</option><option value="image/jpeg">JPG (.jpg)</option><option value="image/webp">WebP (.webp)</option></select></div>
@@ -439,8 +441,14 @@ function renderOptions() {
     fmtSel.addEventListener('change', syncUI);
     qRange.addEventListener('input', () => { qVal.textContent = qRange.value + '%'; });
     syncUI();
+    } else if (currentTool.id === 'organize-pdf') {
+    box.innerHTML = `
+      <div class="field"><label for="orgPageOrder">Thứ tự trang (vd: 3,1,2) / Page order</label><input type="text" id="orgPageOrder" placeholder="Để trống = giữ nguyên thứ tự" /></div>
+      <div class="field"><label for="orgRotate">Góc xoay / Rotate</label><select id="orgRotate"><option value="0">0° (Không xoay)</option><option value="90">90° (Xoay phải)</option><option value="180">180° (Lật ngược)</option><option value="270">270° (Xoay trái)</option></select></div>
+      <div class="field"><label for="orgOutName">Tên tệp / Output filename</label><input type="text" id="orgOutName" placeholder="tepflow-organized" /></div>
+    `;
   }
-
+}
 
 async function inspectPdfPageCount(item) {
   if (!window.PDFLib) return;
@@ -769,6 +777,52 @@ document.getElementById('processBtn').addEventListener('click', async () => {
       document.getElementById('resultMeta').textContent = `${ext.toUpperCase()} • ${(blob.size / 1024).toFixed(1)} KB`;
       document.getElementById('resultBox').classList.remove('hidden');
     }
+        if (toolSnapshot === 'organize-pdf') {
+      const file = filesSnapshot[0];
+      const { PDFDocument, degrees } = window.PDFLib;
+      setProgress(25, '...');
+      const srcPdf = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: false });
+      const total = srcPdf.getPageCount();
+      const rawOrder = (document.getElementById('orgPageOrder').value || '').trim();
+      const rotateDeg = Number(document.getElementById('orgRotate').value) || 0;
+
+      let indices = [];
+      if (!rawOrder) {
+        indices = Array.from({ length: total }, (_, i) => i);
+      } else {
+        indices = rawOrder.split(',').map(s => Number(s.trim()) - 1);
+        if (!indices.length || indices.some(i => !Number.isInteger(i) || i < 0 || i >= total)) {
+          throw new Error(currentLang === 'vi'
+            ? `Thứ tự trang không hợp lệ (tệp có ${total} trang, ví dụ: 2,1,3).`
+            : `Invalid page order (file has ${total} pages, e.g. 2,1,3).`);
+        }
+      }
+
+      if (cancelRequested) throw new Error('CANCELLED');
+      setProgress(65, '...');
+      const outPdf = await PDFDocument.create();
+      const copied = await outPdf.copyPages(srcPdf, indices);
+      copied.forEach(page => {
+        if (rotateDeg !== 0) {
+          const currentAngle = page.getRotation().angle || 0;
+          page.setRotation(degrees((currentAngle + rotateDeg) % 360));
+        }
+        outPdf.addPage(page);
+      });
+
+      if (cancelRequested) throw new Error('CANCELLED');
+      setProgress(100, 'Done!');
+      const blob = new Blob([await outPdf.save()], { type: 'application/pdf' });
+      resultUrl = URL.createObjectURL(blob);
+      const outName = sanitizeBaseName(document.getElementById('orgOutName').value || 'tepflow-organized');
+      const dl = document.getElementById('downloadLink');
+      dl.href = resultUrl;
+      dl.download = `${outName}.pdf`;
+      document.getElementById('resultTitle').textContent = currentLang === 'vi' ? 'Sắp xếp PDF thành công!' : 'PDF organized successfully!';
+      document.getElementById('resultMeta').textContent = `${indices.length} pages • ${(blob.size / 1024).toFixed(1)} KB`;
+      document.getElementById('resultBox').classList.remove('hidden');
+    }
+
 
   } catch (err) {
     if (err.message === 'CANCELLED') showNotice(currentLang === 'vi' ? 'Bạn đã hủy tác vụ.' : 'Task cancelled.', 'warn');
