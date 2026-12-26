@@ -278,13 +278,16 @@ function validateIncomingFiles(files, tool, existingItems) {
   const errors = [];
   let totalSize = existingItems.reduce((sum, it) => sum + it.file.size, 0);
   const isPdf = tool.kind === 'pdf';
+    const isZip = tool.kind === 'zip';
+
   const maxCount = tool.multiple ? (isPdf ? LIMITS.maxFilesPdf : LIMITS.maxFilesImg) : 1;
   const maxSize = isPdf ? LIMITS.maxPdfSize : LIMITS.maxImgSize;
   const maxTotal = isPdf ? LIMITS.maxPdfTotal : LIMITS.maxImgTotal;
 
   for (const file of files) {
     if (isPdf && !isPdfFile(file)) { errors.push(`"${file.name}": PDF only.`); continue; }
-    if (!isPdf && !IMG_MIME.includes(file.type)) { errors.push(`"${file.name}": JPG, PNG, WebP only.`); continue; }
+        if (!isPdf && !isZip && !IMG_MIME.includes(file.type)) { errors.push(`"${file.name}": JPG, PNG, WebP only.`); continue; }
+
     if (file.size === 0) { errors.push(`"${file.name}": empty file.`); continue; }
     if (file.size > maxSize) { errors.push(`"${file.name}": exceeds ${formatSize(maxSize)}.`); continue; }
     if (tool.multiple && (existingItems.length + valid.length) >= maxCount) { errors.push(`Max ${maxCount} files.`); break; }
