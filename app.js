@@ -112,8 +112,11 @@ const TOOLS = [
     desc: { vi: 'Chuyển đổi nhanh giữa PNG, JPG và WebP ngay trên trình duyệt.', en: 'Convert quickly between PNG, JPG, and WebP right in your browser.' },
     hint: { vi: 'Hỗ trợ: JPG, PNG, WebP • Tối đa 20 MB (chọn 1 ảnh mỗi lần)', en: 'Supports: JPG, PNG, WebP • Max 20 MB (select 1 image at a time)' } },
 
-  { id: 'zip-tool', icon: 'zip', cat: 'zip', kind: 'zip', status: 'soon',
-    name: { vi: 'Nén / Giải nén ZIP', en: 'ZIP Compress / Extract' }, desc: { vi: 'Gom nhiều tài liệu thành tệp ZIP hoặc giải nén nhanh.', en: 'Archive multiple files into ZIP or extract quickly.' } },
+    { id: 'zip-tool', icon: 'zip', cat: 'zip', kind: 'zip', status: 'live', accept: '*/*', multiple: true,
+    name: { vi: 'Nén / Giải nén ZIP', en: 'ZIP Compress / Extract' },
+    desc: { vi: 'Nén nhiều tệp thành 1 file ZIP hoặc giải nén ZIP ngay trên trình duyệt.', en: 'Compress multiple files into a ZIP or extract ZIP archives in your browser.' },
+    hint: { vi: 'Hỗ trợ mọi loại tệp khi nén • Chọn 1 tệp .zip khi giải nén', en: 'Supports any files to compress • Select 1 .zip file to extract' } },
+
   { id: 'read-docx', icon: 'doc', cat: 'doc', kind: 'doc', status: 'soon',
     name: { vi: 'Đọc DOCX', en: 'DOCX Viewer' }, desc: { vi: 'Xem nhanh nội dung tệp Word ngay trên trình duyệt.', en: 'Preview Word documents directly in your browser.' } }
 ];
@@ -447,7 +450,35 @@ function renderOptions() {
       <div class="field"><label for="orgRotate">Góc xoay / Rotate</label><select id="orgRotate"><option value="0">0° (Không xoay)</option><option value="90">90° (Xoay phải)</option><option value="180">180° (Lật ngược)</option><option value="270">270° (Xoay trái)</option></select></div>
       <div class="field"><label for="orgOutName">Tên tệp / Output filename</label><input type="text" id="orgOutName" placeholder="tepflow-organized" /></div>
     `;
+    } else if (currentTool.id === 'zip-tool') {
+    box.innerHTML = `
+      <div class="field">
+        <label for="zipMode">Chế độ / Mode</label>
+        <select id="zipMode">
+          <option value="compress">Nén nhiều tệp thành ZIP / Compress to ZIP</option>
+          <option value="extract">Giải nén tệp .zip / Extract ZIP</option>
+        </select>
+      </div>
+      <div class="field" id="zipOutNameField">
+        <label for="zipOutName">Tên tệp / Output filename</label>
+        <input type="text" id="zipOutName" value="tepflow-archive.zip" placeholder="tepflow-archive.zip" />
+      </div>
+      <div class="field" id="zipHintField" style="display:none;">
+        <p style="margin:0; font-size:0.9rem; color:#64748B;">Chọn 1 tệp <strong>.zip</strong> rồi bấm xử lý để giải nén và tải từng tệp bên trong.</p>
+      </div>
+    `;
+    const modeSel = document.getElementById('zipMode');
+    const outField = document.getElementById('zipOutNameField');
+    const hintField = document.getElementById('zipHintField');
+    const syncZipUI = () => {
+      const isExtract = modeSel.value === 'extract';
+      outField.style.display = isExtract ? 'none' : '';
+      hintField.style.display = isExtract ? '' : 'none';
+    };
+    modeSel.addEventListener('change', syncZipUI);
+    syncZipUI();
   }
+
 }
 
 async function inspectPdfPageCount(item) {
@@ -777,6 +808,95 @@ document.getElementById('processBtn').addEventListener('click', async () => {
       document.getElementById('resultMeta').textContent = `${ext.toUpperCase()} • ${(blob.size / 1024).toFixed(1)} KB`;
       document.getElementById('resultBox').classList.remove('hidden');
     }
+            if (toolSnapshot === 'zip-tool') {
+          if (!window.JSZip) {
+            throw new Error(currentLang === 'vi'
+              ? 'Không tải được thư viện JSZip. Vui lòng kiểm tra mạng và tải lại trang.'
+              : 'Could not load JSZip library. Please check your connection and reload.');
+          }
+
+          const mode = (document.getElementById('zipMode')?.value || 'compress');
+          const resultBox = document.getElementById('resultBox');
+          const dl = document.getElementById('downloadLink');
+          let oldList = document.getElementById('zipExtractList');
+          if (oldList) oldList.remove();
+
+          if (mode === 'compress') {
+            setProgress(20, currentLang === 'vi' ? 'Đang nén tệp...' : 'Compressing files...');
+            const zip = new window.JSZip();
+            for (const f of filesSnapshot) {
+              if (cancelRequested) throw new Error('CANCELLED');
+              zip.file(f.name, f);
+            }
+
+            const blob = await zip.generateAsync(
+              { type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } },
+              (meta) => setProgress(Math.max(20, Math.round(meta.percent)), `${Math.round(meta.percent)}%`)
+            );
+            if (cancelRequested) throw new Error('CANCELLED');
+
+            const rawName = (document.getElementById('zipOutName')?.value || 'tepflow-archive.zip').trim();
+            const safeName = sanitizeBaseName(rawName.replace(/\.zip$/i, '')) || 'tepflow-archive';
+
+            resultUrl = URL.createObjectURL(blob);
+            dl.style.display = '';
+            dl.href = resultUrl;
+            dl.download = `${safeName}.zip`;
+            document.getElementById('resultTitle').textContent = currentLang === 'vi'
+              ? 'Đã nén ZIP xong!'
+              : 'ZIP archive ready!';
+            document.getElementById('resultMeta').textContent = `${filesSnapshot.length} files • ${(blob.size / 1024 / 1024).toFixed(2)} MB`;
+            resultBox.classList.remove('hidden');
+            setProgress(100, 'Done!');
+          } else {
+            const zipFile = filesSnapshot[0];
+            if (!/\.zip$/i.test(zipFile.name)) {
+              throw new Error(currentLang === 'vi'
+                ? 'Vui lòng chọn đúng 1 tệp có đuôi .zip để giải nén.'
+                : 'Please select a .zip file to extract.');
+            }
+
+            setProgress(30, currentLang === 'vi' ? 'Đang đọc tệp ZIP...' : 'Reading ZIP archive...');
+            const zip = await window.JSZip.loadAsync(zipFile);
+            const entries = Object.entries(zip.files).filter(([, entry]) => !entry.dir);
+            if (!entries.length) {
+              throw new Error(currentLang === 'vi'
+                ? 'Tệp ZIP này đang trống.'
+                : 'This ZIP archive is empty.');
+            }
+
+            const listEl = document.createElement('div');
+            listEl.id = 'zipExtractList';
+            listEl.style.cssText = 'margin-top:12px; display:flex; flex-direction:column; gap:8px; width:100%;';
+
+            for (let i = 0; i < entries.length; i++) {
+              if (cancelRequested) throw new Error('CANCELLED');
+              const [path, entry] = entries[i];
+              const blob = await entry.async('blob');
+              const url = URL.createObjectURL(blob);
+              const fileName = path.split('/').pop() || `file-${i + 1}`;
+
+              const row = document.createElement('a');
+              row.href = url;
+              row.download = fileName;
+              row.textContent = `↓ ${fileName} (${(blob.size / 1024).toFixed(1)} KB)`;
+              row.style.cssText = 'display:block; padding:8px 12px; border:1px solid #CBD5E1; border-radius:8px; text-decoration:none; color:#2563EB; font-size:0.9rem;';
+              listEl.appendChild(row);
+
+              setProgress(30 + Math.round(((i + 1) / entries.length) * 70), `${i + 1}/${entries.length}`);
+            }
+
+            dl.style.display = 'none';
+            document.getElementById('resultTitle').textContent = currentLang === 'vi'
+              ? 'Đã giải nén xong!'
+              : 'Extraction complete!';
+            document.getElementById('resultMeta').textContent = `${entries.length} files • ${zipFile.name}`;
+            resultBox.appendChild(listEl);
+            resultBox.classList.remove('hidden');
+            setProgress(100, 'Done!');
+          }
+        }
+
         if (toolSnapshot === 'organize-pdf') {
       const file = filesSnapshot[0];
       const { PDFDocument, degrees } = window.PDFLib;
