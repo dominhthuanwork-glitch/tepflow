@@ -328,3 +328,118 @@ footer { border-top: 1px solid var(--border); background: var(--surface); paddin
   .file-name { max-width: 140px; }
   .footer-grid { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   TepFlow — UI Polish & Interaction Upgrades
+   ========================================================================== */
+
+/* 1. Logo Header: sắc nét, không méo, không bị ép nhỏ trên mobile */
+.logo-icon {
+  display: block;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+/* 2. Menu điều hướng: trạng thái Hover / Active / Focus chuẩn */
+.nav-links a {
+  transition: color 0.18s ease;
+}
+
+.nav-links a:hover,
+.nav-links a.active,
+.nav-links a:focus-visible {
+  color: #2563EB;
+}
+
+.nav-links a:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* 3. Thẻ công cụ: tách transition ra trạng thái gốc để hover vào/ra đều mượt */
+.tool-card {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.tool-card .tool-icon {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tool-card .tool-cta {
+  transition: color 0.18s ease;
+}
+
+/* Chỉ nâng nhẹ & đổi màu viền khi rê chuột vào thẻ khả dụng */
+@media (hover: hover) and (pointer: fine) {
+  .tool-card:not(.disabled):not([aria-disabled="true"]):hover {
+    transform: translateY(-3px);
+    border-color: #93C5FD;
+    box-shadow: 0 12px 26px -12px rgba(37, 99, 235, 0.22);
+  }
+
+  .tool-card:not(.disabled):not([aria-disabled="true"]):hover .tool-icon {
+    transform: translateY(-2px);
+  }
+
+  .tool-card:not(.disabled):not([aria-disabled="true"]):hover .tool-cta {
+    color: #1D4ED8;
+  }
+}
+
+/* Chỉ hiện viền Focus khi dùng phím Tab (không hiện viền xanh thừa khi click chuột) */
+.tool-card:focus-visible,
+.tool-card:has(:focus-visible) {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+}
+
+/* 4. Tương thích Dark Mode (khi bật data-theme="dark") */
+[data-theme="dark"] .nav-links a:hover,
+[data-theme="dark"] .nav-links a.active,
+[data-theme="dark"] .nav-links a:focus-visible {
+  color: #60A5FA;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-theme="dark"] .tool-card:not(.disabled):not([aria-disabled="true"]):hover {
+    border-color: #3B82F6;
+    box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.55);
+  }
+
+  [data-theme="dark"] .tool-card:not(.disabled):not([aria-disabled="true"]):hover .tool-cta {
+    color: #93C5FD;
+  }
+}
+
+/* 5. Badge trạng thái: cân đối, dễ đọc */
+.badge-status,
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+/* 6. Tôn trọng thiết lập giảm chuyển động của hệ điều hành */
+@media (prefers-reduced-motion: reduce) {
+  .nav-links a,
+  .tool-card,
+  .tool-card .tool-icon,
+  .tool-card .tool-cta {
+    transition: none;
+  }
+
+  .tool-card:hover,
+  .tool-card:hover .tool-icon {
+    transform: none;
+  }
+}

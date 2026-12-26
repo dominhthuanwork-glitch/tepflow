@@ -26,11 +26,11 @@ const ICONS = {
 const I18N = {
   vi: {
     navTools: 'Công cụ', navGuide: 'Hướng dẫn', navSecurity: 'Bảo mật', navContact: 'Liên hệ',
-    heroBadge: 'Công cụ xử lý tệp trực tuyến • Miễn phí trải nghiệm',
-    heroHeadline: 'Xử lý tệp dễ dàng. Công việc trôi chảy.',
+    heroBadge: 'Công cụ xử lý tệp trực tuyến • Miễn phí sử dụng',
+    heroHeadline: 'Xử lý tệp dễ dàng, công việc liền mạch.',
     heroDesc: 'Khám phá bộ công cụ trực tuyến giúp bạn xử lý PDF, hình ảnh và tài liệu nhanh chóng, đơn giản ngay trên trình duyệt.',
-    searchLabel: 'Tìm công cụ', searchPlaceholder: 'Tìm công cụ...',
-    allToolsTitle: 'Danh sách công cụ', catAll: 'Tất cả', catImage: 'Ảnh', catDoc: 'Tài liệu',
+    searchLabel: 'Tìm công cụ', searchPlaceholder: 'Tìm công cụ, ví dụ: Ghép PDF, Nén ảnh...',
+    allToolsTitle: 'Khám phá công cụ' , catAll: 'Tất cả', catImage: 'Ảnh', catDoc: 'Tài liệu',
     statusReady: 'Sẵn sàng', statusSoon: 'Đang phát triển',
     ctaOpen: 'Mở công cụ', ctaUnavailable: 'Chưa khả dụng',
     noToolFound: 'Không tìm thấy công cụ phù hợp.',
