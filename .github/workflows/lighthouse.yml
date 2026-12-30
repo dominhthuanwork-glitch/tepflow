@@ -94,6 +94,7 @@ jobs:
           CLEAN_TOKEN="$(printf '%s' "$BOT_TOKEN" | tr -d '[:space:]')"
           CLEAN_CHAT_ID="$(printf '%s' "$CHAT_ID" | tr -d '[:space:]')"
           TEXT="$(cat .lh-telegram.txt)"
-          curl -sS -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
+                 curl -sS -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${CLEAN_CHAT_ID}" \
-            --data-urlencode "text=${TEXT}"
+            --data-urlencode "text=${TEXT}" \
+            --data-urlencode "disable_web_page_preview=true"
