@@ -85,4 +85,6 @@ jobs:
           TEXT="$(cat .lh-telegram.txt)"
           curl -sS -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${CLEAN_CHAT_ID}" \
-            --data-urlencode "text=${TEXT}"
+            --data-urlencode "text=${TEXT}" \
+            --data-urlencode "disable_web_page_preview=true"
+
