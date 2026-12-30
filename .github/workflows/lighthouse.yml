@@ -1,0 +1,99 @@
+name: Lighthouse Perf & SEO Audit
+
+on:
+  push:
+    branches: [ "main" ]
+    paths-ignore:
+      - ".github/**"
+      - "**.md"
+  schedule:
+    # 02:00 UTC thứ Hai = 09:00 sáng thứ Hai giờ Việt Nam
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+env:
+  TARGET_URL: "https://tepflow.pages.dev"
+  PROJECT_TYPE: "tepflow"
+  FORCE_NOTIFY: "false"
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - name: 1. Lấy code
+        uses: actions/checkout@v4
+
+      - name: 2. Cài Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 3. Chờ Cloudflare Pages cập nhật bản mới (khi push)
+        if: github.event_name == 'push'
+        run: |
+          echo "Chờ 45 giây để Cloudflare Pages deploy xong..."
+          sleep 45
+
+      - name: 4. Khôi phục điểm chuẩn (baseline) lần trước
+        uses: actions/cache@v4
+        with:
+          path: .lh-baseline.json
+          key: lh-baseline-${{ github.repository }}-${{ github.run_id }}
+          restore-keys: |
+            lh-baseline-${{ github.repository }}-
+
+      - name: 5. Cài Lighthouse CLI
+        run: npm install -g lighthouse@12
+
+      - name: 6. Đo Mobile (3 lần) & Desktop (2 lần)
+        run: |
+          mkdir -p .lh-results
+          for i in 1 2 3; do
+            echo "Chạy Mobile lần $i..."
+            lighthouse "$TARGET_URL" \
+              --output=json \
+              --output-path=".lh-results/mobile-$i.json" \
+              --only-categories=performance,accessibility,best-practices,seo \
+              --form-factor=mobile \
+              --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
+              --quiet
+          done
+          for i in 1 2; do
+            echo "Chạy Desktop lần $i..."
+            lighthouse "$TARGET_URL" \
+              --preset=desktop \
+              --output=json \
+              --output-path=".lh-results/desktop-$i.json" \
+              --only-categories=performance,accessibility,best-practices,seo \
+              --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" \
+              --quiet
+          done
+
+      - name: 7. Phân tích kết quả & so sánh baseline
+        id: analyze
+        env:
+          LHCI_RESULTS_DIR: ".lh-results"
+          BASELINE_FILE: ".lh-baseline.json"
+          TARGET_URL: ${{ env.TARGET_URL }}
+          PROJECT_TYPE: ${{ env.PROJECT_TYPE }}
+          FORCE_NOTIFY: ${{ env.FORCE_NOTIFY }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          RUN_URL: "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: node .github/scripts/check-lighthouse.mjs
+
+      - name: 8. Gửi thông báo Telegram
+        if: steps.analyze.outputs.should_notify == 'true'
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          CLEAN_TOKEN="$(printf '%s' "$BOT_TOKEN" | tr -d '[:space:]')"
+          CLEAN_CHAT_ID="$(printf '%s' "$CHAT_ID" | tr -d '[:space:]')"
+          TEXT="$(cat .lh-telegram.txt)"
+          curl -sS -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CLEAN_CHAT_ID}" \
+            --data-urlencode "text=${TEXT}"
