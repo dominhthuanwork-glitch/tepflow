@@ -1,0 +1,76 @@
+name: TepFlow CI/CD
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  test-and-notify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Lấy code mới nhất từ GitHub
+        uses: actions/checkout@v4
+
+      - name: 2. Cài Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 3. Kiểm tra lỗi cú pháp file JS
+        run: |
+          for file in $(find . -name "*.js" -not -path "./node_modules/*" -not -path "./.git/*"); do
+            echo "Đang kiểm tra: $file"
+            node --check "$file"
+          done
+
+      - name: 4. Kiểm tra file HTML cốt lõi
+        run: |
+          test -f index.html || (echo "Thiếu index.html!" && exit 1)
+          echo "Cấu trúc dự án hợp lệ."
+
+      # Sau khi thêm CLOUDFLARE_API_TOKEN và CLOUDFLARE_ACCOUNT_ID vào Secrets,
+      # bỏ dấu # ở 6 dòng dưới để GitHub Actions tự deploy Cloudflare Pages:
+      # - name: 5. Deploy lên Cloudflare Pages
+      #   uses: cloudflare/wrangler-action@v3
+      #   with:
+      #     apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      #     accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      #     command: pages deploy . --project-name=tepflow --branch=main
+
+      - name: Báo Telegram khi THÀNH CÔNG
+        if: success()
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TEXT="✅ CI/CD THÀNH CÔNG
+          Dự án: ${REPO}
+          Nhánh: ${BRANCH}
+          Commit: ${COMMIT_MSG}
+          Log: ${RUN_URL}"
+          curl -sS -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=${TEXT}"
+
+      - name: Báo Telegram khi THẤT BẠI
+        if: failure()
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          REPO: ${{ github.repository }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TEXT="❌ LỖI CI/CD
+          Dự án: ${REPO}
+          Commit: ${COMMIT_MSG}
+          Xem lỗi ngay tại: ${RUN_URL}"
+          curl -sS -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=${TEXT}"
