@@ -39,7 +39,7 @@ jobs:
       #     accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       #     command: pages deploy . --project-name=tepflow --branch=main
 
-            - name: Báo Telegram khi THÀNH CÔNG
+      - name: Báo Telegram khi THÀNH CÔNG
         if: success()
         env:
           BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
