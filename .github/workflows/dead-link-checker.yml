@@ -12,6 +12,9 @@ on:
     # 02:15 UTC thứ Hai = 09:15 sáng thứ Hai giờ Việt Nam
     - cron: "15 2 * * 1"
   workflow_dispatch:
+concurrency:
+  group: dead-link-checker
+  cancel-in-progress: true
 
 jobs:
   check-links:
