@@ -3,7 +3,6 @@ timeout = 20
 max_retries = 3
 retry_wait_time = 2
 max_concurrency = 6
-include_fragments = false
 scheme = ["http", "https"]
 
 # Giả lập User-Agent trình duyệt thật để giảm báo động giả 403
