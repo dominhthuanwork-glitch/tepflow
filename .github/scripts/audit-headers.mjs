@@ -186,7 +186,10 @@ async function main() {
 
   fs.writeFileSync(".headers-telegram.txt", message, "utf8");
   console.log(message);
+  if (totalCritical > 0) process.exitCode = 1;
+
 }
+
 
 main().catch((err) => {
   console.error("Fatal error:", err);
