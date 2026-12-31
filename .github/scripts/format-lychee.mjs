@@ -15,19 +15,39 @@ const commitMsg = (process.env.COMMIT_MSG || "Scheduled / Manual Check")
 
 let totalChecked = 0;
 let totalErrors = 0;
+let configErrors = 0;
 const sections = [];
 
 for (const src of SOURCES) {
-  if (!fs.existsSync(src.file)) continue;
-
-  let data;
-  try {
-    data = JSON.parse(fs.readFileSync(src.file, "utf8"));
-  } catch {
+  // 1. Kiểm tra file JSON có tồn tại không
+  if (!fs.existsSync(src.file)) {
+    configErrors += 1;
+    sections.push(`🚨 ${src.label}: Thiếu file kết quả (${src.file})`);
     continue;
   }
 
-  totalChecked += Number(data.total || 0);
+  // 2. Kiểm tra file JSON có đọc/parse được không
+  let data;
+  try {
+    const raw = fs.readFileSync(src.file, "utf8").trim();
+    if (!raw) throw new Error("File rỗng");
+    data = JSON.parse(raw);
+  } catch (err) {
+    configErrors += 1;
+    sections.push(`🚨 ${src.label}: Lỗi đọc JSON (${src.file}) — ${err.message}`);
+    continue;
+  }
+
+  const checkedCount = Number(data?.total || 0);
+  totalChecked += checkedCount;
+
+  // 3. Kiểm tra nguồn này có quét được link nào không
+  if (checkedCount === 0) {
+    configErrors += 1;
+    sections.push(`🚨 ${src.label}: Quét được 0 link (nghi lỗi cấu hình hoặc lychee dừng ngầm)`);
+    continue;
+  }
+
   const errorMap = data.error_map || {};
   const entries = [];
 
@@ -62,26 +82,31 @@ for (const src of SOURCES) {
     if (unique.length > 6) {
       preview.push(`• ...và ${unique.length - 6} link lỗi khác`);
     }
-    sections.push(`❌ ${src.label}: ${unique.length} lỗi\n${preview.join("\n")}`);
+    sections.push(`❌ ${src.label}: ${unique.length} lỗi / ${checkedCount} link\n${preview.join("\n")}`);
   } else {
-    sections.push(`✅ ${src.label}: 0 lỗi`);
+    sections.push(`✅ ${src.label}: 0 lỗi (${checkedCount} link)`);
   }
 }
 
+// Kiểm tra tổng thể thêm 1 lớp bảo vệ
+const hasConfigFailure = configErrors > 0 || totalChecked === 0;
 const isManual = eventName === "workflow_dispatch";
-const shouldNotify = totalErrors > 0 || isManual;
+const shouldNotify = hasConfigFailure || totalErrors > 0 || isManual;
 
 const outputFile = process.env.GITHUB_OUTPUT;
 if (outputFile) {
   fs.appendFileSync(outputFile, `should_notify=${shouldNotify}\n`);
   fs.appendFileSync(outputFile, `total_errors=${totalErrors}\n`);
+  fs.appendFileSync(outputFile, `config_errors=${configErrors}\n`);
 }
 
 if (shouldNotify) {
-  const header =
-    totalErrors > 0
-      ? `⚠️ DEAD-LINK CẢNH BÁO (${totalErrors} LỖI)`
-      : `✅ DEAD-LINK HOẠT ĐỘNG TỐT`;
+  let header = "✅ DEAD-LINK HOẠT ĐỘNG TỐT";
+  if (hasConfigFailure) {
+    header = "🚨 DEAD-LINK LỖI CẤU HÌNH";
+  } else if (totalErrors > 0) {
+    header = `⚠️ DEAD-LINK CẢNH BÁO (${totalErrors} LỖI)`;
+  }
 
   const lines = [
     header,
@@ -89,11 +114,14 @@ if (shouldNotify) {
     `Trigger: ${commitMsg}`,
     "",
     ...sections,
-    "",
-    `Chi tiết: ${runUrl}`,
   ];
 
+  if (hasConfigFailure) {
+    lines.push("", "Kiểm tra lại file .github/lychee.toml và log các bước quét trên GitHub Actions.");
+  }
+
+  lines.push("", `Chi tiết: ${runUrl}`);
   fs.writeFileSync(".lychee-telegram.txt", lines.join("\n").slice(0, 3900));
 }
 
-console.log({ totalChecked, totalErrors, shouldNotify });
+console.log({ totalChecked, totalErrors, configErrors, hasConfigFailure, shouldNotify });
