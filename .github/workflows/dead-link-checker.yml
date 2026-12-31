@@ -35,37 +35,37 @@ jobs:
         uses: lycheeverse/lychee-action@v2
         continue-on-error: true
         with:
+          format: json
+          output: .lychee-source.json
+          fail: false
           args: >-
             --config .github/lychee.toml
-            --format json
-            --output .lychee-source.json
             --no-progress
             "./*.html" "./*.md"
-          fail: false
 
       - name: 5. Quét link sống trên TepFlow Live
         uses: lycheeverse/lychee-action@v2
         continue-on-error: true
         with:
+          format: json
+          output: .lychee-tepflow-live.json
+          fail: false
           args: >-
             --config .github/lychee.toml
-            --format json
-            --output .lychee-tepflow-live.json
             --no-progress
             "https://tepflow.pages.dev"
-          fail: false
 
       - name: 6. Quét link sống trên DOCSHARE Live
         uses: lycheeverse/lychee-action@v2
         continue-on-error: true
         with:
+          format: json
+          output: .lychee-docshare-live.json
+          fail: false
           args: >-
             --config .github/lychee.toml
-            --format json
-            --output .lychee-docshare-live.json
             --no-progress
             "https://docshare-5eh.pages.dev"
-          fail: false
 
       - name: 7. Phân tích kết quả & tạo nội dung Telegram
         id: analyze
