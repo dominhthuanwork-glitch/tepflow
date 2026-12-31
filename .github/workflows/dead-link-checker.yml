@@ -1,0 +1,92 @@
+name: Dead Link Checker (TepFlow & DOCSHARE)
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "**.html"
+      - "**.css"
+      - "**.js"
+      - "**.md"
+  schedule:
+    # 02:15 UTC thứ Hai = 09:15 sáng thứ Hai giờ Việt Nam
+    - cron: "15 2 * * 1"
+  workflow_dispatch:
+
+jobs:
+  check-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: 1. Lấy code
+        uses: actions/checkout@v4
+
+      - name: 2. Cài Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 3. Chờ Cloudflare Pages cập nhật bản mới (khi push)
+        if: github.event_name == 'push'
+        run: sleep 45
+
+      - name: 4. Quét link trong source code TepFlow (HTML/MD)
+        uses: lycheeverse/lychee-action@v2
+        continue-on-error: true
+        with:
+          args: >-
+            --config .github/lychee.toml
+            --format json
+            --output .lychee-source.json
+            --no-progress
+            "./*.html" "./*.md"
+          fail: false
+
+      - name: 5. Quét link sống trên TepFlow Live
+        uses: lycheeverse/lychee-action@v2
+        continue-on-error: true
+        with:
+          args: >-
+            --config .github/lychee.toml
+            --format json
+            --output .lychee-tepflow-live.json
+            --no-progress
+            "https://tepflow.pages.dev"
+          fail: false
+
+      - name: 6. Quét link sống trên DOCSHARE Live
+        uses: lycheeverse/lychee-action@v2
+        continue-on-error: true
+        with:
+          args: >-
+            --config .github/lychee.toml
+            --format json
+            --output .lychee-docshare-live.json
+            --no-progress
+            "https://docshare-5eh.pages.dev"
+          fail: false
+
+      - name: 7. Phân tích kết quả & tạo nội dung Telegram
+        id: analyze
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          RUN_URL: "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: node .github/scripts/format-lychee.mjs
+
+      - name: 8. Gửi thông báo Telegram
+        if: steps.analyze.outputs.should_notify == 'true'
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          CLEAN_TOKEN="$(printf '%s' "$BOT_TOKEN" | tr -d '[:space:]')"
+          CLEAN_CHAT_ID="$(printf '%s' "$CHAT_ID" | tr -d '[:space:]')"
+          TEXT="$(cat .lychee-telegram.txt)"
+          curl -sS --http1.1 --connect-timeout 15 --max-time 30 \
+            --retry 3 --retry-delay 3 --retry-all-errors \
+            -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CLEAN_CHAT_ID}" \
+            --data-urlencode "text=${TEXT}" \
+            --data-urlencode "disable_web_page_preview=true"
