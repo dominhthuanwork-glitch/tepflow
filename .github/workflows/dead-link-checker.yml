@@ -28,7 +28,7 @@ jobs:
       - name: 2. Cài Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
 
       - name: 3. Khôi phục cache lychee (trong 24 giờ)
         id: cache-restore
