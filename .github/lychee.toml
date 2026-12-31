@@ -1,0 +1,27 @@
+# Chạy an toàn, tránh bị CDN/Cloudflare chặn
+timeout = 20
+max_retries = 3
+retry_wait_time = 2
+max_concurrency = 6
+include_fragments = false
+scheme = ["http", "https"]
+
+# Giả lập User-Agent trình duyệt thật để giảm báo động giả 403
+user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+# Chấp nhận các mã HTTP sống hoặc chỉ chặn bot nhẹ (405/429)
+accept = [200, 204, 206, 301, 302, 303, 307, 308, 405, 429]
+
+# Loại trừ các URL nội bộ / mẫu / không kiểm tra được bằng bot
+exclude = [
+  "^mailto:",
+  "^tel:",
+  "^javascript:",
+  "^data:",
+  "^http://localhost",
+  "^http://127\\.0\\.0\\.1",
+  "^https://fonts\\.googleapis\\.com/?$",
+  "^https://fonts\\.gstatic\\.com/?$",
+  "^https://(www\\.)?facebook\\.com/",
+  "^https://m\\.me/"
+]
