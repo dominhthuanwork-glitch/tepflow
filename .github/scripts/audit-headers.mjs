@@ -14,12 +14,31 @@ const TARGETS = [
     checkHtmlCors: true,
   },
   {
-    name: "DOCSHARE (Live)",
+    name: "TepFlow (Terms)",
+    url: "https://tepflow.pages.dev/terms.html",
+    allowReportOnlyCsp: true,
+    checkHtmlCors: true,
+  },
+  {
+    name: "DOCSHARE (Trang chủ)",
     url: "https://docshare-5eh.pages.dev/",
     allowReportOnlyCsp: true,
     checkHtmlCors: true,
   },
+  {
+    name: "DOCSHARE (Privacy)",
+    url: "https://docshare-5eh.pages.dev/privacy.html",
+    allowReportOnlyCsp: true,
+    checkHtmlCors: true,
+  },
+  {
+    name: "DOCSHARE (Terms)",
+    url: "https://docshare-5eh.pages.dev/terms.html",
+    allowReportOnlyCsp: true,
+    checkHtmlCors: true,
+  },
 ];
+
 
 async function fetchHeadersWithRetry(url, retries = 3) {
   let lastError;
