@@ -56,9 +56,12 @@ jobs:
           Nhánh: ${BRANCH}
           Commit: ${COMMIT_MSG}
           Log: ${RUN_URL}"
-          curl -sS -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
+                    curl -sS --http1.1 --connect-timeout 15 --max-time 30 \
+            --retry 3 --retry-delay 3 --retry-all-errors \
+            -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${CLEAN_CHAT_ID}" \
-            --data-urlencode "text=${TEXT}"
+            --data-urlencode "text=${TEXT}" \
+            --data-urlencode "disable_web_page_preview=true"
 
       - name: Báo Telegram khi THẤT BẠI
         if: failure()
@@ -75,6 +78,10 @@ jobs:
           Dự án: ${REPO}
           Commit: ${COMMIT_MSG}
           Xem lỗi ngay tại: ${RUN_URL}"
-          curl -sS -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
+                    curl -sS --http1.1 --connect-timeout 15 --max-time 30 \
+            --retry 3 --retry-delay 3 --retry-all-errors \
+            -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${CLEAN_CHAT_ID}" \
-            --data-urlencode "text=${TEXT}"
+            --data-urlencode "text=${TEXT}" \
+            --data-urlencode "disable_web_page_preview=true"
+
