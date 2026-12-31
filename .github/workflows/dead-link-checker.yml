@@ -40,7 +40,7 @@ jobs:
         if: github.event_name == 'push'
         run: sleep 45
 
-      - name: 5. Quét link trong source code TepFlow (HTML/MD)
+      - name: 5. Quét link trong source code TepFlow (HTML/MD/JS)
         uses: lycheeverse/lychee-action@v2
         continue-on-error: true
         with:
@@ -49,12 +49,14 @@ jobs:
           fail: false
           args: >-
             --config .github/lychee.toml
+            --base-url "https://tepflow.pages.dev"
+            --require-https
             --cache
             --max-cache-age 1d
             --no-progress
-            "./*.html" "./*.md"
+            "./*.html" "./*.md" "./app.js"
 
-      - name: 6. Quét link sống trên TepFlow Live
+      - name: 6. Quét link sống trên TepFlow Live (Trang chủ & trang con)
         uses: lycheeverse/lychee-action@v2
         continue-on-error: true
         with:
@@ -63,10 +65,13 @@ jobs:
           fail: false
           args: >-
             --config .github/lychee.toml
+            --require-https
             --cache
             --max-cache-age 1d
             --no-progress
             "https://tepflow.pages.dev"
+            "https://tepflow.pages.dev/privacy.html"
+            "https://tepflow.pages.dev/terms.html"
 
       - name: 7. Quét link sống trên DOCSHARE Live
         uses: lycheeverse/lychee-action@v2
@@ -77,6 +82,7 @@ jobs:
           fail: false
           args: >-
             --config .github/lychee.toml
+            --require-https
             --cache
             --max-cache-age 1d
             --no-progress
