@@ -1,0 +1,15 @@
+{
+  "extends": ["html-validate:recommended"],
+  "rules": {
+    "no-inline-style": "off",
+    "require-sri": "off",
+    "void-style": "off",
+    "attr-quotes": "warn",
+    "no-trailing-whitespace": "off",
+    "no-raw-characters": "warn",
+    "element-permitted-content": "error",
+    "close-order": "error",
+    "no-dup-id": "error",
+    "no-dup-attr": "error"
+  }
+}
