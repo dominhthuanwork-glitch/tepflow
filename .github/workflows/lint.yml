@@ -41,17 +41,23 @@ jobs:
         run: npx html-validate "*.html"
 
       - name: 5. Run Stylelint
-        run: npx stylelint "**/*.css" --ignore-path .gitignore
+        run: npx stylelint "**/*.css"
 
       - name: Notify Telegram on failure
-        if: failure() && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        if: failure()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
+          TOKEN="$(printf '%s' "$TELEGRAM_BOT_TOKEN" | tr -d '[:space:]')"
+          CHAT_ID="$(printf '%s' "$TELEGRAM_CHAT_ID" | tr -d '[:space:]')"
+          if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then
+            echo "Telegram secrets are empty, skipping notification."
+            exit 0
+          fi
           REPO="${{ github.repository }}"
           RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          MSG="❌ Code Quality Check FAILED on ${REPO}%0ACommit: ${{ github.sha }}%0ADetails: ${RUN_URL}"
-          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            -d "chat_id=${TELEGRAM_CHAT_ID}" \
-            -d "text=${MSG}"
+          MSG=$'❌ Code Quality Check FAILED on '"${REPO}"$'\nCommit: '"${{ github.sha }}"$'\nDetails: '"${RUN_URL}"
+          curl -fsS -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=${MSG}"
