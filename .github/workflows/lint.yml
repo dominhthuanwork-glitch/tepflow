@@ -1,0 +1,57 @@
+name: Code Quality Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.js"
+      - "**/*.css"
+      - "**/*.html"
+      - ".github/workflows/lint.yml"
+      - "eslint.config.mjs"
+      - ".htmlvalidate.json"
+      - ".stylelintrc.json"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 1. Fast JS syntax check
+        run: |
+          find . -name "*.js" -not -path "./node_modules/*" -not -name "*.min.js" -exec node --check {} +
+
+      - name: 2. Install linters (no package.json needed)
+        run: npm install --no-save eslint html-validate stylelint
+
+      - name: 3. Run ESLint
+        run: npx eslint .
+
+      - name: 4. Run HTML Validate
+        run: npx html-validate "*.html"
+
+      - name: 5. Run Stylelint
+        run: npx stylelint "**/*.css" --ignore-path .gitignore
+
+      - name: Notify Telegram on failure
+        if: failure() && env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          REPO="${{ github.repository }}"
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          MSG="❌ Code Quality Check FAILED on ${REPO}%0ACommit: ${{ github.sha }}%0ADetails: ${RUN_URL}"
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d "chat_id=${TELEGRAM_CHAT_ID}" \
+            -d "text=${MSG}"
