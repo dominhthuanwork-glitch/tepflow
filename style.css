@@ -160,7 +160,11 @@ header {
 .tab-btn:hover, .tab-btn:focus-visible { border-color: var(--primary); color: var(--primary); outline: none; }
 .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-.grid { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: 420px; }
+@media (max-width: 768px) {
+  .grid { min-height: 950px; }
+}
+
 .tool-card {
   text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 20px;
