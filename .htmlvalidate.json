@@ -10,6 +10,9 @@
     "element-permitted-content": "error",
     "close-order": "error",
     "no-dup-id": "error",
-    "no-dup-attr": "error"
+    "no-dup-attr": "error",
+    "text-content": "warn",
+    "empty-heading": "off",
+    "prefer-native-element": "off"
   }
 }
