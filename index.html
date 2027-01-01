@@ -161,11 +161,12 @@
           </div>
         </div>
 
-        <button type="button" class="dropzone" id="dropzone" aria-label="Kéo thả hoặc bấm để chọn tệp từ thiết bị">
+                <div role="button" tabindex="0" class="dropzone" id="dropzone" aria-label="Kéo thả hoặc bấm để chọn tệp từ thiết bị">
           <div class="dropzone-icon" id="dropzoneIcon" aria-hidden="true"></div>
           <p><strong data-i18n="dropTitle">Bấm vào đây hoặc kéo thả tệp</strong></p>
           <p id="acceptHint" class="drop-hint"></p>
-        </button>
+        </div>
+
         <input type="file" id="fileInput" hidden />
 
         <div class="file-list" id="fileList"></div>
@@ -189,7 +190,8 @@
             <strong id="resultTitle"></strong>
             <div id="resultMeta" class="result-meta"></div>
           </div>
-          <a id="downloadLink" class="btn btn-primary" download></a>
+          <a id="downloadLink" class="btn btn-primary" href="#" download></a>
+
         </div>
       </div>
 
@@ -248,7 +250,8 @@
   <div id="infoModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-backdrop" id="modalBackdrop"></div>
     <div class="modal-card">
-      <div class="modal-head">
+      <h3 id="modalTitle">Thông tin</h3>
+
         <h3 id="modalTitle"></h3>
         <button type="button" class="icon-btn" id="modalClose" aria-label="Đóng"></button>
       </div>
