@@ -836,11 +836,15 @@ document.getElementById('processBtn').addEventListener('click', async () => {
       document.getElementById('resultBox').classList.remove('hidden');
     }
             if (toolSnapshot === 'zip-tool') {
-          if (!window.JSZip) {
-            throw new Error(currentLang === 'vi'
-              ? 'Không tải được thư viện JSZip. Vui lòng kiểm tra mạng và tải lại trang.'
-              : 'Could not load JSZip library. Please check your connection and reload.');
-          }
+             if (!window.JSZip) {
+     await loadExternalScript(JSZIP_URL);
+     if (!window.JSZip) {
+       throw new Error(currentLang === 'vi'
+         ? 'Không tải được thư viện JSZip. Vui lòng kiểm tra mạng và tải lại trang.'
+         : 'Could not load JSZip library. Please check your connection and reload.');
+     }
+   }
+
 
           const mode = (document.getElementById('zipMode')?.value || 'compress');
           const resultBox = document.getElementById('resultBox');
