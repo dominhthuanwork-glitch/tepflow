@@ -505,8 +505,8 @@ function renderOptions() {
 }
 
 async function inspectPdfPageCount(item) {
-  if (!window.PDFLib) return;
   try {
+        if (!window.PDFLib) await loadExternalScript(PDF_LIB_URL);
     const doc = await window.PDFLib.PDFDocument.load(await item.file.arrayBuffer(), { ignoreEncryption: false });
     item.pageCount = doc.getPageCount();
     if (currentTool && currentTool.id === 'split-pdf') {
@@ -703,9 +703,13 @@ document.getElementById('processBtn').addEventListener('click', async () => {
   setProcessingState(true);
 
   try {
-    if ((toolSnapshot === 'img-to-pdf' || toolSnapshot === 'merge-pdf' || toolSnapshot === 'split-pdf') && !window.PDFLib) {
-      throw new Error('pdf-lib failed to load. Check your connection and reload.');
+        if ((toolSnapshot === 'img-to-pdf' || toolSnapshot === 'merge-pdf' || toolSnapshot === 'split-pdf') && !window.PDFLib) {
+      await loadExternalScript(PDF_LIB_URL);
+      if (!window.PDFLib) {
+        throw new Error('pdf-lib failed to load. Check your connection and reload.');
+      }
     }
+
 
     if (toolSnapshot === 'img-to-pdf') {
       const { PDFDocument } = window.PDFLib;
