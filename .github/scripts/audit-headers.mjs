@@ -121,17 +121,32 @@ function evaluateTarget(target, result) {
     score += 15;
   }
 
+    const activeCsp = csp || (target.allowReportOnlyCsp ? cspRo : "");
+
   if (csp) {
     score += 20;
-    if (/unsafe-eval/i.test(csp)) {
-      warnings.push("CSP có 'unsafe-eval' (nên rà lại nếu không bắt buộc)");
-    }
   } else if (target.allowReportOnlyCsp && cspRo) {
     score += 12;
     warnings.push("Đang dùng CSP Report-Only (tốt để thử nghiệm trước khi bật chặn cứng)");
   } else {
     warnings.push("Chưa có Content-Security-Policy (nên bắt đầu bằng Report-Only)");
   }
+
+  if (activeCsp) {
+    if (/unsafe-eval/i.test(activeCsp)) {
+      warnings.push("CSP có 'unsafe-eval' (nên rà lại nếu không bắt buộc)");
+    }
+    if (/default-src\s+\*(\s|;|$)/i.test(activeCsp)) {
+      warnings.push("CSP dùng 'default-src *' quá lỏng (nên giới hạn về 'self')");
+    }
+    if (!/base-uri\s+/i.test(activeCsp)) {
+      warnings.push("Gợi ý thêm base-uri 'self' vào CSP");
+    }
+    if (!/object-src\s+/i.test(activeCsp)) {
+      warnings.push("Gợi ý thêm object-src 'none' vào CSP");
+    }
+  }
+
 
   if (h.get("permissions-policy")) {
     score += 10;
